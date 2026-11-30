@@ -22,8 +22,12 @@ import { runDemoAgent, type DemoStep } from '@/lib/casper/demo-agent';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const PER_VISITOR_PER_HOUR = 3;
-const GLOBAL_PER_HOUR = 30;
+// A demo exists to be tried, so these are generous. They only guard the
+// wallet against being drained, which is why only runs that actually
+// *paid* are counted — a run that failed before signing cost nothing and
+// must not eat someone's allowance.
+const PER_VISITOR_PER_HOUR = 10;
+const GLOBAL_PER_HOUR = 60;
 
 /** Salted so the table never holds anything that identifies a visitor. */
 function hashIp(req: NextRequest): string {
@@ -48,23 +52,34 @@ export async function POST(req: NextRequest) {
 
   const [counts] = await db
     .select({
-      mine: sql<number>`count(*) filter (where ${demoRuns.ipHash} = ${ipHash})::int`,
-      all: sql<number>`count(*)::int`,
+      mine: sql<number>`count(*) filter (where ${demoRuns.ipHash} = ${ipHash} and ${demoRuns.deployHash} is not null)::int`,
+      all: sql<number>`count(*) filter (where ${demoRuns.deployHash} is not null)::int`,
     })
     .from(demoRuns)
     .where(sql`${demoRuns.createdAt} > now() - interval '1 hour'`);
 
-  if ((counts?.mine ?? 0) >= PER_VISITOR_PER_HOUR) {
-    return Response.json(
-      { error: `That's ${PER_VISITOR_PER_HOUR} runs in an hour — the demo wallet needs a rest. Try again shortly.` },
-      { status: 429 },
-    );
-  }
-  if ((counts?.all ?? 0) >= GLOBAL_PER_HOUR) {
-    return Response.json(
-      { error: 'The demo is busy right now. Try again in a few minutes.' },
-      { status: 429 },
-    );
+  const throttled =
+    (counts?.mine ?? 0) >= PER_VISITOR_PER_HOUR || (counts?.all ?? 0) >= GLOBAL_PER_HOUR;
+
+  // Throttled is not the same as broken. Replay the most recent real
+  // run instead of refusing: a visitor still sees a true, complete loop,
+  // marked as a replay. This page gets forwarded to people who will try
+  // it once — a dead end in front of them is the expensive failure.
+  let replayDeployHash: string | undefined;
+  if (throttled) {
+    const [last] = await db
+      .select({ deployHash: demoRuns.deployHash })
+      .from(demoRuns)
+      .where(sql`${demoRuns.deployHash} is not null and ${demoRuns.status} = 'completed'`)
+      .orderBy(sql`${demoRuns.createdAt} desc`)
+      .limit(1);
+    if (!last?.deployHash) {
+      return Response.json(
+        { error: 'The demo wallet is resting. Try again in a few minutes.' },
+        { status: 429 },
+      );
+    }
+    replayDeployHash = last.deployHash;
   }
 
   const [run] = await db.insert(demoRuns).values({ ipHash }).returning({ id: demoRuns.id });
@@ -78,9 +93,9 @@ export async function POST(req: NextRequest) {
       let deployHash: string | null = null;
       let status = 'failed';
       try {
-        for await (const step of runDemoAgent(baseUrl, linkId, params ?? {})) {
-          if (step.step === 'paid') deployHash = step.deployHash;
-          if (step.step === 'answer') status = 'completed';
+        for await (const step of runDemoAgent(baseUrl, linkId, params ?? {}, replayDeployHash)) {
+          if (step.step === 'paid' && !replayDeployHash) deployHash = step.deployHash;
+          if (step.step === 'answer') status = replayDeployHash ? 'replayed' : 'completed';
           send(step);
         }
       } catch (e) {

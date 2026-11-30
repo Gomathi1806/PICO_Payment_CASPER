@@ -143,10 +143,16 @@ function Line({ s }: { s: Step }) {
       return <Row n="4" title="Signing and broadcasting the payment">on Casper testnet…</Row>;
     case 'paid':
       return (
-        <Row n="4" title="Paid" ok>
+        <Row n="4" title={s.replay ? 'Paid — replaying an earlier run' : 'Paid'} ok>
           <a href={t('explorerUrl')} target="_blank" rel="noopener noreferrer" style={S.link}>
             <Mono>{t('deployHash').slice(0, 28)}…</Mono> ↗
           </a>
+          {s.replay === true && (
+            <div style={S.replayNote}>
+              The demo wallet is resting, so this reuses a real payment made a little earlier.
+              Everything else you are seeing is live.
+            </div>
+          )}
         </Row>
       );
     case 'settling':
@@ -262,4 +268,13 @@ const S: Record<string, React.CSSProperties> = {
     color: 'var(--foreground)',
   },
   footnote: { marginTop: 24, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.6 },
+  replayNote: {
+    marginTop: 8,
+    padding: '8px 12px',
+    borderRadius: 10,
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid var(--card-border)',
+    fontSize: 12.5,
+    lineHeight: 1.5,
+  },
 };

@@ -28,14 +28,18 @@ export type DemoStep =
   | { step: 'quote'; priceUsd: string; amountCspr: string; payTo: string; params: string[] }
   | { step: 'policy'; capCspr: number; allowed: boolean; note: string }
   | { step: 'paying' }
-  | { step: 'paid'; deployHash: string; explorerUrl: string }
+  | { step: 'paid'; deployHash: string; explorerUrl: string; replay?: boolean }
   | { step: 'settling'; attempt: number }
-  | { step: 'answer'; result: unknown }
+  | { step: 'answer'; result: unknown; replay?: boolean }
   | { step: 'error'; message: string };
 
 function loadDemoKeys() {
   const raw = process.env.DEMO_AGENT_KEY_PEM;
-  if (!raw) throw new Error('The demo wallet is not configured.');
+  if (!raw) {
+    throw new Error(
+      'The demo wallet is not configured yet — DEMO_AGENT_KEY_PEM is missing on the server.',
+    );
+  }
   // Environment variables flatten newlines in a lot of places, so accept
   // a PEM pasted either with real line breaks or with literal \n.
   const pem = raw.includes('\\n') ? raw.replace(/\\n/g, '\n') : raw;
@@ -65,7 +69,18 @@ async function getBalanceMotes(publicKeyHex: string): Promise<bigint> {
  * `error` step rather than thrown, so the page always shows where it
  * stopped instead of going blank.
  */
-export async function* runDemoAgent(baseUrl: string, linkId: string, params: Record<string, string>) {
+export async function* runDemoAgent(
+  baseUrl: string,
+  linkId: string,
+  params: Record<string, string>,
+  /**
+   * When set, show the loop without paying again, reusing this earlier
+   * settled payment. Used when the wallet is resting: a visitor still
+   * sees a true, complete run rather than a dead end, clearly marked as
+   * a replay. Everything but the signing step is live.
+   */
+  replayDeployHash?: string,
+) {
   let keys: ReturnType<typeof loadDemoKeys>;
   try {
     keys = loadDemoKeys();
@@ -129,7 +144,24 @@ export async function* runDemoAgent(baseUrl: string, linkId: string, params: Rec
       return;
     }
 
-    // ── 4. pay ───────────────────────────────────────────────────
+    // ── 4. pay (or reuse an earlier payment, when replaying) ─────
+    if (replayDeployHash) {
+      yield {
+        step: 'paid',
+        deployHash: replayDeployHash,
+        explorerUrl: deployExplorerUrl(replayDeployHash),
+        replay: true,
+      } as DemoStep;
+      const res = await fetch(url, { headers: { 'X-Casper-Deploy-Hash': replayDeployHash } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 200) {
+        yield { step: 'answer', result: body.result ?? body, replay: true } as DemoStep;
+      } else {
+        yield { step: 'error', message: 'Could not replay the last run.' } as DemoStep;
+      }
+      return;
+    }
+
     yield { step: 'paying' } as DemoStep;
     const deployParams = new DeployUtil.DeployParams(
       keys.publicKey,
