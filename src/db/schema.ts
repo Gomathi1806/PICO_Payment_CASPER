@@ -69,6 +69,21 @@ export const picoLinks = pgTable('pico_links', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+// ─── Demo runs (rate limiting the public agent demo) ────────
+// The /demo page spends real testnet CSPR from a server-held key, so
+// anyone who finds the page can drain it. Testnet CSPR is free from a
+// faucet, so the worst case is the demo going quiet rather than a loss
+// — but a quiet demo is still a broken demo, hence the throttle.
+export const demoRuns = pgTable('demo_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ipHash: text('ip_hash').notNull(),   // salted hash, never the address itself
+  deployHash: text('deploy_hash'),
+  status: text('status').notNull().default('started'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export type DemoRun = typeof demoRuns.$inferSelect;
+
 export type PicoLink = typeof picoLinks.$inferSelect;
 export type NewPicoLink = typeof picoLinks.$inferInsert;
 
