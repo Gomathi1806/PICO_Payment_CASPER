@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { picoLinks, users } from '@/db/schema';
 import { isNotNull, desc, sql } from 'drizzle-orm';
 import { ACTIVE_CASPER_NETWORK } from '@/lib/casper/config';
+import { parseAllowedParams } from '@/lib/proxy/origin';
 
 /**
  * Agent-facing catalog — the entry point of the autonomous purchase
@@ -33,6 +34,8 @@ export async function GET() {
         description: picoLinks.description,
         price: picoLinks.price,
         type: picoLinks.type,
+        originUrl: picoLinks.originUrl,
+        allowedParams: picoLinks.allowedParams,
         creatorHandle: users.handle,
       })
       .from(picoLinks)
@@ -53,6 +56,13 @@ export async function GET() {
         type: r.type,
         creator: r.creatorHandle,
         paymentEndpoint: `/api/casper/content/${r.id}`,
+        // A paid-proxy endpoint sells a computed answer, so the catalog
+        // has to carry its parameters: an agent cannot construct a call
+        // from a title and a price alone. originUrl is never exposed —
+        // the upstream host is the seller's business, not the buyer's.
+        ...(r.type === 'API' && r.originUrl
+          ? { kind: 'api', params: parseAllowedParams(r.allowedParams), docs: `/d/${r.id}` }
+          : {}),
       })),
     });
   } catch (error) {

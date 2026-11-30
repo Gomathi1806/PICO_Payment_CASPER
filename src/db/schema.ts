@@ -45,6 +45,19 @@ export const picoLinks = pgTable('pico_links', {
   price: decimal('price', { precision: 10, scale: 2 }).notNull(),
   contentUrl: text('content_url'), // The gated content
   type: text('type').default('PDF'),
+  // ── Paid-proxy endpoints (type = 'API') ──────────────────────
+  // Instead of resolving to stored content, the link forwards the
+  // caller's request to the seller's own endpoint once payment is
+  // verified, and returns that response. Every call is paid for
+  // separately: the Casper route is already stateless per request.
+  //
+  // originAuthEnv holds the NAME of a server env var, never the
+  // credential itself — nothing secret is stored in this table and
+  // there is nothing here that a leaked row could be used with.
+  originUrl: text('origin_url'),              // upstream endpoint, e.g. https://api.example.com/score
+  originAuthEnv: text('origin_auth_env'),     // env var holding the upstream credential
+  originAuthHeader: text('origin_auth_header').default('Authorization'), // header to send it in
+  allowedParams: text('allowed_params'),      // comma-separated query params forwarded upstream
   // Autonomous pricing (Phase 2). Creator opts in and sets the range;
   // the pricing agent proposes/applies nudges within [minPrice, maxPrice]
   // based on the views-vs-payments funnel — never below minPrice, never

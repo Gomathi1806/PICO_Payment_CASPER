@@ -15,6 +15,7 @@ import {
   targetMatchesCreator,
 } from '@/lib/casper/server';
 import { getCsprUsdRate, minAcceptableMotes, usdToMotes } from '@/lib/casper/price';
+import { fetchOrigin, isProxyLink, parseAllowedParams } from '@/lib/proxy/origin';
 
 /**
  * Casper-native x402-style paywalled content endpoint — the CSPR twin
@@ -138,6 +139,18 @@ export async function GET(
               'Send a native CSPR transfer of amountMotes to payTo with the given transferId as the memo, then retry this request with the X-Casper-Deploy-Hash header set to your deploy hash.',
           },
         ],
+        // For a paid-proxy endpoint the price buys one *computed* answer,
+        // so the quote has to tell the agent which parameters to send —
+        // without this it cannot construct a call it has already paid for.
+        ...(isProxyLink(link)
+          ? {
+              resource: {
+                kind: 'api',
+                params: parseAllowedParams(link.allowedParams),
+                note: 'Send these as query parameters on the paid retry. One payment buys one call.',
+              },
+            }
+          : {}),
       },
       { status: 402 },
     );
@@ -209,6 +222,32 @@ export async function GET(
         payerAddress: details.senderPublicKeyHex,
         amount: link.price,
         chain: ACTIVE_CASPER_NETWORK,
+      });
+    }
+
+    // Payment is verified. A proxy endpoint now calls the seller's own
+    // API with the caller's (allowlisted) parameters and returns that
+    // response; everything else resolves to its stored content as before.
+    if (isProxyLink(link)) {
+      const origin = await fetchOrigin(link, req.nextUrl.searchParams);
+      if (!origin.ok) {
+        // The caller has paid and we could not deliver. Say so plainly,
+        // with the settled deploy, so the failure is auditable — and
+        // never leak the upstream URL, status detail or credential.
+        return NextResponse.json(
+          {
+            error: origin.error,
+            paid: true,
+            explorerUrl: deployExplorerUrl(deployHash),
+          },
+          { status: origin.status },
+        );
+      }
+      return NextResponse.json({
+        title: link.title,
+        type: 'API',
+        result: origin.body,
+        explorerUrl: deployExplorerUrl(deployHash),
       });
     }
 
