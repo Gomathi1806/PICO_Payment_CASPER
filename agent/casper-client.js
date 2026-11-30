@@ -156,6 +156,10 @@ async function getQuote(baseUrl, paymentEndpoint) {
   const a = body.accepts[0];
   return {
     alreadyUnlocked: false,
+    // A paid-proxy endpoint sells a computed answer, so its 402 carries
+    // the parameters it expects. Pass this through: without it an agent
+    // can read a price but cannot construct the call it has paid for.
+    resource: body.resource ?? null,
     quote: {
       payTo: a.payTo,
       amountMotes: a.amountMotes,

@@ -33,6 +33,20 @@ const MAX_SPEND_CSPR = Number(process.env.MCP_MAX_SPEND_CSPR) || 25;
 const server = new McpServer({ name: 'pico-casper', version: '1.0.0' });
 
 const text = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] });
+
+/**
+ * Build the paid endpoint path, carrying any parameter values the caller
+ * supplied. For a stored file there are none; for a paid-proxy endpoint
+ * these are what the seller's own API is called with, and the 402's
+ * `resource.params` says which ones it accepts.
+ */
+const endpointFor = (linkId, params) => {
+  const path = `/api/casper/content/${linkId}`;
+  const entries = Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null);
+  if (!entries.length) return path;
+  const qs = new URLSearchParams(entries.map(([k, v]) => [k, String(v)]));
+  return `${path}?${qs}`;
+};
 const err = (message) => ({ content: [{ type: 'text', text: `Error: ${message}` }], isError: true });
 
 server.registerTool(
@@ -86,12 +100,21 @@ server.registerTool(
   {
     description:
       'Fetch the HTTP 402 payment requirements for one content item: recipient key, exact CSPR/motes amount at the live rate, and transfer memo.',
-    inputSchema: { linkId: z.string().describe('Content id from discover_content') },
+    inputSchema: {
+      linkId: z.string().describe('Content id from discover_content'),
+      params: z
+        .record(z.string())
+        .optional()
+        .describe('Query parameters for an API endpoint, e.g. { deployHash: "abc..." }'),
+    },
   },
-  async ({ linkId }) => {
+  async ({ linkId, params }) => {
     try {
-      const q = await getQuote(BASE_URL, `/api/casper/content/${linkId}`);
-      return text(q.alreadyUnlocked ? { alreadyUnlocked: true, ...q.content } : q.quote);
+      const q = await getQuote(BASE_URL, endpointFor(linkId, params));
+      if (q.alreadyUnlocked) return text({ alreadyUnlocked: true, ...q.content });
+      // resource.params tells the caller what this endpoint needs; surface
+      // it alongside the price so the next call can be constructed.
+      return text(q.resource ? { ...q.quote, resource: q.resource } : q.quote);
     } catch (e) {
       return err(e.message);
     }
@@ -103,11 +126,18 @@ server.registerTool(
   {
     description:
       `Pay for a content item with the agent's own CSPR (native transfer on Casper), wait for on-chain verification, and return the unlocked content URL. Hard-capped at ${MAX_SPEND_CSPR} CSPR per item (MCP_MAX_SPEND_CSPR).`,
-    inputSchema: { linkId: z.string().describe('Content id from discover_content') },
+    inputSchema: {
+      linkId: z.string().describe('Content id from discover_content'),
+      params: z
+        .record(z.string())
+        .optional()
+        .describe('Query parameters for an API endpoint, from get_quote\'s resource.params'),
+    },
   },
-  async ({ linkId }) => {
+  async ({ linkId, params }) => {
     try {
-      const q = await getQuote(BASE_URL, `/api/casper/content/${linkId}`);
+      const endpoint = endpointFor(linkId, params);
+      const q = await getQuote(BASE_URL, endpoint);
       if (q.alreadyUnlocked) return text({ alreadyUnlocked: true, ...q.content });
       const quote = q.quote;
 
@@ -128,11 +158,15 @@ server.registerTool(
       }
 
       const deployHash = await payQuote(keys, quote);
-      const content = await redeemContent(BASE_URL, `/api/casper/content/${linkId}`, deployHash);
+      // Redeem against the SAME url that was quoted and paid for, so the
+      // parameters the buyer paid to have answered are the ones sent on.
+      const content = await redeemContent(BASE_URL, endpoint, deployHash);
       return text({
         unlocked: true,
         title: content.title,
-        contentUrl: content.contentUrl,
+        // A stored item answers with contentUrl; a paid-proxy endpoint
+        // answers with the upstream result itself.
+        ...(content.result !== undefined ? { result: content.result } : { contentUrl: content.contentUrl }),
         paidCspr: quote.amountCspr,
         deployHash,
         explorerUrl: `${explorerFor(quote.network)}/deploy/${deployHash}`,
