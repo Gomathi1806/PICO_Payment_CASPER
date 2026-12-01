@@ -90,27 +90,38 @@ export async function POST(req: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (s: DemoStep) => controller.enqueue(encoder.encode(JSON.stringify(s) + '\n'));
-      let deployHash: string | null = null;
+      const record = async (fields: { deployHash?: string; status: string }) => {
+        try {
+          await db.update(demoRuns).set(fields).where(sql`${demoRuns.id} = ${run.id}`);
+        } catch (e) {
+          console.warn('[pico/demo-run] could not record outcome:', e);
+        }
+      };
+
       let status = 'failed';
       try {
         for await (const step of runDemoAgent(baseUrl, linkId, params ?? {}, replayDeployHash)) {
-          if (step.step === 'paid' && !replayDeployHash) deployHash = step.deployHash;
-          if (step.step === 'answer') status = replayDeployHash ? 'replayed' : 'completed';
           send(step);
+          // Record the payment the moment it is made, not at the end.
+          // The wallet has been spent by this point, and that is exactly
+          // what the throttle counts — if this waited for the run to
+          // finish it would be lost whenever a visitor closed the tab,
+          // and the limit would never fire at all.
+          if (step.step === 'paid' && !replayDeployHash) {
+            await record({ deployHash: step.deployHash, status: 'paid' });
+          }
+          if (step.step === 'answer') status = replayDeployHash ? 'replayed' : 'completed';
         }
       } catch (e) {
         console.error('[pico/demo-run]', e);
         send({ step: 'error', message: 'The demo run failed. Please try again.' });
       } finally {
+        // Write the outcome BEFORE closing the stream. Closing it lets the
+        // platform freeze the function, and anything still awaited here is
+        // simply lost — which is how four paid runs came to be recorded as
+        // none, leaving the throttle counting zero and the wallet unguarded.
+        await record({ status });
         controller.close();
-        try {
-          await db
-            .update(demoRuns)
-            .set({ deployHash, status })
-            .where(sql`${demoRuns.id} = ${run.id}`);
-        } catch (e) {
-          console.warn('[pico/demo-run] could not record outcome:', e);
-        }
       }
     },
   });
