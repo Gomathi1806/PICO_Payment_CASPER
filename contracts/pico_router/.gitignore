@@ -1,7 +1,11 @@
 .idea
 .vscode
 /target
-Cargo.lock
+# Cargo.lock is deliberately tracked. This crate builds a deployed
+# payment contract, not a library: the exact dependency versions that
+# produced the WASM on chain have to be recorded, or the audited
+# artifact cannot be reproduced and CI silently resolves something else
+# on every run.
 .backend*
 .builder*
 /wasm
