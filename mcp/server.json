@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Gomathi1806/pico-casper-mcp",
+  "description": "Let an AI agent buy content and API calls on Casper, paying per call in CSPR over x402.",
+  "repository": {
+    "url": "https://github.com/Gomathi1806/PICO_Payment_CASPER",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "pico-casper-mcp",
+      "version": "1.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "PICO_BASE_URL",
+          "description": "Pico store to buy from. Defaults to the hosted testnet store.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "CASPER_AGENT_KEY_PATH",
+          "description": "Path to the agent's Casper key. Defaults to ~/.pico-casper/agent-secret.pem.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "MCP_MAX_SPEND_CSPR",
+          "description": "Per-item spend ceiling in CSPR, enforced before signing. Defaults to 25.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

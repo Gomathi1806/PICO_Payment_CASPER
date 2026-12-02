@@ -1,0 +1,51 @@
+{
+  "name": "pico-casper-mcp",
+  "version": "1.0.1",
+  "mcpName": "io.github.Gomathi1806/pico-casper-mcp",
+  "description": "MCP server that lets any AI agent discover and buy paid content and API calls on the Casper blockchain, paying per call in native CSPR over x402.",
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "model-context-protocol",
+    "x402",
+    "casper",
+    "agent-payments",
+    "micropayments",
+    "pay-per-call",
+    "ai-agent",
+    "blockchain"
+  ],
+  "homepage": "https://casper.picomicropay.nl",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gomathi1806/PICO_Payment_CASPER.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/Gomathi1806/PICO_Payment_CASPER/issues"
+  },
+  "license": "MIT",
+  "author": "Gomathi T",
+  "type": "commonjs",
+  "bin": {
+    "pico-casper-mcp": "bin/cli.js"
+  },
+  "main": "src/mcp-server.js",
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "sync": "node ./sync.js",
+    "start": "node bin/cli.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "casper-js-sdk": "^2.15.7",
+    "zod": "^4.4.3"
+  }
+}

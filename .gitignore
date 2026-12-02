@@ -55,3 +55,7 @@ contracts/pico_router/target/
 # ticker working files
 agent/.ticker-state.json
 agent/ticker-queue.json
+
+# pico-casper-mcp package (the /node_modules rule above is root-anchored)
+mcp/node_modules
+*.tgz
