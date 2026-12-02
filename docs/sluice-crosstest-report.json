@@ -1,0 +1,171 @@
+{
+  "ranAt": "2026-11-09T13:39:51.573Z",
+  "server": "https://sluice-kff3.onrender.com",
+  "network": "casper:casper-test",
+  "mode": "live",
+  "agent": "0074f57790338ce156e5b346bd71d5914fdb7a6150bc73ec44a28090d29dc93c5a",
+  "catalogue": [
+    {
+      "id": "btc-usd",
+      "rate": "1000000",
+      "asset": "X402",
+      "provider": "Lumen Markets"
+    },
+    {
+      "id": "eth-usd",
+      "rate": "800000",
+      "asset": "X402",
+      "provider": "Helios Feeds"
+    },
+    {
+      "id": "casper-blocks",
+      "rate": "500000",
+      "asset": "X402",
+      "provider": "Helios Feeds"
+    }
+  ],
+  "manualLoop": {
+    "stream": "btc-usd",
+    "ticks": [
+      {
+        "tick": 1,
+        "latencyMs": 11066,
+        "txHash": "d08ebad1570b53ce5c61b82a9871e81279c4313f4a56e11c82d31156b6c2a577",
+        "explorerUrl": "https://testnet.cspr.live/deploy/d08ebad1570b53ce5c61b82a9871e81279c4313f4a56e11c82d31156b6c2a577",
+        "network": "casper:casper-test",
+        "cumulativePaid": "208000",
+        "settledMs": 208,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74605
+      },
+      {
+        "tick": 2,
+        "latencyMs": 4411,
+        "txHash": "13e3fdcbab6cf37c0fd9e3632cd0ce41d648ead444f3ff3ad30756dd63c8cfe1",
+        "explorerUrl": "https://testnet.cspr.live/deploy/13e3fdcbab6cf37c0fd9e3632cd0ce41d648ead444f3ff3ad30756dd63c8cfe1",
+        "network": "casper:casper-test",
+        "cumulativePaid": "10208000",
+        "settledMs": 10208,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74471.2
+      },
+      {
+        "tick": 3,
+        "latencyMs": 7026,
+        "txHash": "5587812b20027a0e6253b79a73c93ec468723881b8430acdf9000caf55e680a1",
+        "explorerUrl": "https://testnet.cspr.live/deploy/5587812b20027a0e6253b79a73c93ec468723881b8430acdf9000caf55e680a1",
+        "network": "casper:casper-test",
+        "cumulativePaid": "16336000",
+        "settledMs": 16336,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74484.45
+      },
+      {
+        "tick": 4,
+        "latencyMs": 7053,
+        "txHash": "2334acb8da5fbc5e1ed2e2fd703e11569566998eceeadf9fb2710f56358ed2ec",
+        "explorerUrl": "https://testnet.cspr.live/deploy/2334acb8da5fbc5e1ed2e2fd703e11569566998eceeadf9fb2710f56358ed2ec",
+        "network": "casper:casper-test",
+        "cumulativePaid": "25336000",
+        "settledMs": 25336,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74475.82
+      },
+      {
+        "tick": 5,
+        "latencyMs": 4021,
+        "txHash": "8efdde7d0f32d6e89539850d8d4f84421db7d732305e61f4d31133bc9966c60b",
+        "explorerUrl": "https://testnet.cspr.live/deploy/8efdde7d0f32d6e89539850d8d4f84421db7d732305e61f4d31133bc9966c60b",
+        "network": "casper:casper-test",
+        "cumulativePaid": "34364000",
+        "settledMs": 34364,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74365.98
+      },
+      {
+        "tick": 6,
+        "latencyMs": 7029,
+        "txHash": "9ee79c65dd8ac294a5a1fef851984470bb0cdcb3e219fdcdcc23406c901d7c30",
+        "explorerUrl": "https://testnet.cspr.live/deploy/9ee79c65dd8ac294a5a1fef851984470bb0cdcb3e219fdcdcc23406c901d7c30",
+        "network": "casper:casper-test",
+        "cumulativePaid": "40396000",
+        "settledMs": 40396,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 74260.24
+      }
+    ],
+    "failures": [],
+    "closed": {
+      "status": "closed",
+      "ticks": 6,
+      "totalPaid": "40396000",
+      "closedReason": "cross-test complete, measurements taken"
+    }
+  },
+  "autonomousLoop": {
+    "ticks": 2,
+    "totalPaidMotes": "4430000",
+    "closeReason": "saw 2 distinct blocks, objective met",
+    "txHashes": [
+      "8a11a24dc30c6c74f6144666e809d3fbc1de8725ffa6a532047471ad4c0bde67",
+      "1f389c8af74fb5260b402845f1d9d06e6689513e006c4b39ab1bc01f71919be3"
+    ]
+  },
+  "observations": [
+    {
+      "metric": "tick settlement latency (ms)",
+      "n": 6,
+      "min": 4021,
+      "median": 7029,
+      "max": 11066,
+      "mean": 6768
+    },
+    {
+      "metric": "tick failures",
+      "attempted": 6,
+      "failed": 0
+    }
+  ]
+}

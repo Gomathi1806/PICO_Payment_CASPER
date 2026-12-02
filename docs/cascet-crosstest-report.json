@@ -1,0 +1,47 @@
+{
+  "ranAt": "2026-11-23T15:25:42.818Z",
+  "direction": "Pico buyer → CasCet gateway",
+  "url": "https://cascet.mericcintosun.com/tools/get_cspr_market_data",
+  "clientStack": "@x402/fetch 2.16.0 + @make-software/casper-x402 1.0.0 (unmodified)",
+  "scheme": "exact",
+  "asset": "WCSPR",
+  "network": "casper:casper-test",
+  "httpStatus": 200,
+  "elapsedMs": 11800,
+  "transactionHash": "11ac5e9d46bdcd2bfa9ea838d6d2464b6fac5048bbc1b2ad3b54f2a16373951d",
+  "explorerUrl": "https://testnet.cspr.live/transaction/11ac5e9d46bdcd2bfa9ea838d6d2464b6fac5048bbc1b2ad3b54f2a16373951d",
+  "settle": {
+    "success": true,
+    "payer": "0074f57790338ce156e5b346bd71d5914fdb7a6150bc73ec44a28090d29dc93c5a",
+    "transaction": "11ac5e9d46bdcd2bfa9ea838d6d2464b6fac5048bbc1b2ad3b54f2a16373951d",
+    "network": "casper:casper-test",
+    "extra": {
+      "settlementStatus": "success",
+      "authorizationStyle": "cep3009-value",
+      "gasCostMotes": "1465813943"
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"asset\": \"CSPR\",\n  \"priceUsd\": 0.00173878,\n  \"volume24hUsd\": 493957.8149448298,\n  \"change24hPct\": -0.10644110014901291,\n  \"source\": \"coingecko(live)\"\n}"
+        }
+      ],
+      "_meta": {
+        "cascet": {
+          "paymentId": "1bc80027-c2b2-4555-a591-6a91545d84f5",
+          "txHash": "11ac5e9d46bdcd2bfa9ea838d6d2464b6fac5048bbc1b2ad3b54f2a16373951d",
+          "amountRaw": "5850000000",
+          "asset": "3d80df21ba4ee4d66a2a1f60c32570dd5685e4b279f6538162a5fd1314847c1e",
+          "assetSymbol": "WCSPR",
+          "network": "casper:casper-test",
+          "settledBy": "facilitator"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pico — the agentic flow</title>
+<style>
+  :root {
+    --bg: #fdfcfa; --fg: #1a1714; --muted: #6b6560;
+    --rule: #e2ddd6; --soft: #f4f1ec; --accent: #c2410c; --accent-soft: #fdebdd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171512; --fg: #ebe7e2; --muted: #9a938c;
+      --rule: #332f2b; --soft: #211e1b; --accent: #fb923c; --accent-soft: #2e1c10;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 56px 28px 96px; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 28px; margin-bottom: 40px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  h2 {
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin: 52px 0 6px; font-weight: 600;
+  }
+  h3 { font-size: 19px; margin: 6px 0 14px; letter-spacing: -0.01em; }
+  p { margin: 0 0 16px; }
+  .lede { font-size: 17px; }
+  figure { margin: 26px 0 10px; }
+  svg { max-width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 14px; line-height: 1.55; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 16px 20px; margin: 26px 0; border-radius: 0 6px 6px 0;
+  }
+  .callout p { margin: 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0 8px; font-size: 14.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  code {
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    background: var(--soft); padding: 1.5px 5px; border-radius: 4px;
+  }
+  td code { font-size: 12.5px; background: none; padding: 0; }
+  .note { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13.5px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Pico — the agentic flow</h1>
+  <p class="sub">How an autonomous agent earns and spends on Casper, and where the human stays in the loop.</p>
+</header>
+
+<p class="lede">Pico is pay-per-unlock links for creators and for AI agents. Two sides of it run without a
+human in the request path: a <strong>buyer</strong> that shops within a budget, and a <strong>pricer</strong>
+that tunes prices against a funnel. Both are built on the same rule.</p>
+
+<div class="callout">
+  <p><strong>Spend policy is enforced in code, before the model is consulted.</strong> The agent's caps
+  are not a system prompt the model could be talked out of. A quote above the per-item cap is dropped
+  before Claude ever sees it, and the model never holds the signing key.</p>
+</div>
+
+<h2>Demand side</h2>
+<h3>The buyer loop</h3>
+
+<figure>
+<svg viewBox="0 0 1130 290" role="img" aria-label="Buyer flow: a human sets a goal and budget once; the agent fetches a catalog and an HTTP 402 quote; a code-level policy gate drops anything over cap before Claude decides buy or pass; the agent then signs, settles on chain and unlocks the content.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <!-- boxes -->
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="25"  y="90" width="160" height="76" rx="7"/>
+    <rect x="255" y="90" width="160" height="76" rx="7"/>
+    <rect x="715" y="90" width="160" height="76" rx="7"/>
+    <rect x="945" y="90" width="160" height="76" rx="7"/>
+  </g>
+  <rect x="485" y="90" width="160" height="76" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+
+  <!-- box labels -->
+  <g text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">
+    <text x="105" y="120" font-size="13.5" font-weight="600" fill="currentColor">Human</text>
+    <text x="105" y="139" font-size="11.5" fill="currentColor" opacity="0.72">goal + CSPR budget</text>
+    <text x="105" y="155" font-size="11.5" fill="currentColor" opacity="0.72">(once, up front)</text>
+
+    <text x="335" y="120" font-size="13.5" font-weight="600" fill="currentColor">Pico catalog</text>
+    <text x="335" y="139" font-size="11.5" fill="currentColor" opacity="0.72">discover · get_quote</text>
+    <text x="335" y="155" font-size="11.5" fill="currentColor" opacity="0.72">returns HTTP 402</text>
+
+    <text x="565" y="120" font-size="13.5" font-weight="700" fill="var(--accent)">Policy gate</text>
+    <text x="565" y="139" font-size="11.5" fill="var(--accent)">per-item cap · session</text>
+    <text x="565" y="155" font-size="11.5" fill="var(--accent)">budget · live balance</text>
+
+    <text x="795" y="120" font-size="13.5" font-weight="600" fill="currentColor">Claude</text>
+    <text x="795" y="139" font-size="11.5" fill="currentColor" opacity="0.72">does this serve</text>
+    <text x="795" y="155" font-size="11.5" fill="currentColor" opacity="0.72">the goal? buy / pass</text>
+
+    <text x="1025" y="120" font-size="13.5" font-weight="600" fill="currentColor">Agent wallet</text>
+    <text x="1025" y="139" font-size="11.5" fill="currentColor" opacity="0.72">signs → settles</text>
+    <text x="1025" y="155" font-size="11.5" fill="currentColor" opacity="0.72">→ content unlocked</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)">
+    <line x1="185" y1="128" x2="248" y2="128"/>
+    <line x1="415" y1="128" x2="478" y2="128"/>
+    <line x1="645" y1="128" x2="708" y2="128"/>
+    <line x1="875" y1="128" x2="938" y2="128"/>
+  </g>
+
+  <!-- arrow labels -->
+  <g text-anchor="middle" font-size="11" fill="currentColor" opacity="0.66" font-family="ui-sans-serif, system-ui, sans-serif">
+    <text x="216" y="120">browses</text>
+    <text x="446" y="120">quote</text>
+    <text x="676" y="120">within caps</text>
+    <text x="906" y="120">approved</text>
+  </g>
+
+  <!-- rejected path -->
+  <path d="M 565 166 L 565 212" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ara)"/>
+  <text x="580" y="232" font-size="11.5" fill="var(--accent)" font-family="ui-sans-serif, system-ui, sans-serif">over cap → skipped here. The model is never asked, and never sees the quote.</text>
+  <text x="580" y="190" font-size="11" fill="var(--accent)" opacity="0.8" text-anchor="start" font-family="ui-sans-serif, system-ui, sans-serif">deny</text>
+
+  <!-- human boundary -->
+  <path d="M 220 60 L 220 250" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.35"/>
+  <text x="232" y="74" font-size="11" fill="currentColor" opacity="0.55" font-family="ui-sans-serif, system-ui, sans-serif">no human past this line</text>
+</svg>
+<figcaption>Every cap is a <code>BigInt</code> comparison in <code>agent/buyer.js</code> that runs before the
+Anthropic call. With no <code>ANTHROPIC_API_KEY</code> set the agent still works — it falls back to a
+conservative heuristic (buy only if the item costs under a third of what is left), so the rail does not
+depend on a model being reachable.</figcaption>
+</figure>
+
+<h2>Supply side</h2>
+<h3>The pricer loop</h3>
+
+<figure>
+<svg viewBox="0 0 1010 220" role="img" aria-label="Pricer flow: the agent reads a seven-day views-versus-sales funnel, passes a bounds gate of creator-set minimum and maximum price plus a 24-hour cooldown, asks Claude for a price nudge, then clamps the answer and writes an audit row.">
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="25"  y="56" width="180" height="76" rx="7"/>
+    <rect x="545" y="56" width="180" height="76" rx="7"/>
+    <rect x="805" y="56" width="180" height="76" rx="7"/>
+  </g>
+  <rect x="285" y="56" width="180" height="76" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+
+  <g text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">
+    <text x="115" y="86" font-size="13.5" font-weight="600" fill="currentColor">Funnel</text>
+    <text x="115" y="105" font-size="11.5" fill="currentColor" opacity="0.72">views vs sales,</text>
+    <text x="115" y="121" font-size="11.5" fill="currentColor" opacity="0.72">last 7 days</text>
+
+    <text x="375" y="86" font-size="13.5" font-weight="700" fill="var(--accent)">Bounds gate</text>
+    <text x="375" y="105" font-size="11.5" fill="var(--accent)">creator opt-in · min/max</text>
+    <text x="375" y="121" font-size="11.5" fill="var(--accent)">· 24h cooldown</text>
+
+    <text x="635" y="86" font-size="13.5" font-weight="600" fill="currentColor">Claude</text>
+    <text x="635" y="105" font-size="11.5" fill="currentColor" opacity="0.72">propose a nudge,</text>
+    <text x="635" y="121" font-size="11.5" fill="currentColor" opacity="0.72">≤ 20% at a time</text>
+
+    <text x="895" y="86" font-size="13.5" font-weight="600" fill="currentColor">Clamp + write</text>
+    <text x="895" y="105" font-size="11.5" fill="currentColor" opacity="0.72">price_reviews row,</text>
+    <text x="895" y="121" font-size="11.5" fill="currentColor" opacity="0.72">reason kept</text>
+  </g>
+
+  <g stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)">
+    <line x1="205" y1="94" x2="278" y2="94"/>
+    <line x1="465" y1="94" x2="538" y2="94"/>
+    <line x1="725" y1="94" x2="798" y2="94"/>
+  </g>
+  <g text-anchor="middle" font-size="11" fill="currentColor" opacity="0.66" font-family="ui-sans-serif, system-ui, sans-serif">
+    <text x="241" y="86">reads</text>
+    <text x="501" y="86">eligible</text>
+    <text x="761" y="86">proposal</text>
+  </g>
+
+  <path d="M 375 132 L 375 176" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ara)"/>
+  <text x="390" y="180" font-size="11.5" fill="var(--accent)" font-family="ui-sans-serif, system-ui, sans-serif">not opted in, or reviewed under 24h ago → held, no call made</text>
+</svg>
+<figcaption>The creator sets the floor and ceiling; there is no default range, so an un-configured link is
+never touched. The model's answer is clamped to those bounds on the way out — a bad suggestion cannot
+escape the box the creator drew. <code>--apply</code> is required to write; the default is a dry run.</figcaption>
+</figure>
+
+<h2>Entry points</h2>
+<h3>Three ways an agent reaches Pico</h3>
+
+<table>
+  <thead><tr><th>Path</th><th>Asset</th><th>Who pays gas</th><th>Built for</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>agent/buyer.js</code></td><td>native CSPR</td><td>the agent</td>
+      <td>A standalone autonomous buyer with a goal and a budget.</td>
+    </tr>
+    <tr>
+      <td><code>agent/mcp-server.js</code></td><td>native CSPR</td><td>the agent</td>
+      <td>Any MCP client. Four tools: <code>wallet_status</code>, <code>discover_content</code>,
+          <code>get_quote</code>, <code>pay_and_unlock</code> — the last hard-capped per item.</td>
+    </tr>
+    <tr>
+      <td><code>agent/x402-buyer.mjs</code></td><td>WCSPR</td><td>the facilitator</td>
+      <td>Standard x402. The agent only signs; someone else submits. Nothing Pico-specific in the client.</td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">The seller side advertises itself the same way: <code>/llms.txt</code> and
+<code>/.well-known/x402</code>, so an agent can find and price the catalog without a human introducing it.</p>
+
+<h2>Proven against other teams</h2>
+<h3>Outbound, November 2026</h3>
+
+<p>The same client code was pointed at two independently built x402 services on Casper testnet, by
+other teams in the Casper Forward cohort, with no glue code written on either side.</p>
+
+<table>
+  <thead><tr><th>Target</th><th>Result</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Sluice streaming meter</td>
+      <td>19 settlements</td>
+      <td>8 on the facilitator-paid <code>exact</code> scheme, then 11 self-submitted under
+          <code>buyer-settle</code>, paying our own gas at ~3.27 CSPR a tick.</td>
+    </tr>
+    <tr>
+      <td>CasCet paid-tool gateway</td>
+      <td>HTTP 200 in 11.8 s</td>
+      <td>5.85 WCSPR for a live market-data call. Verified by balance delta, not by the gateway's
+          own word.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p class="note" style="margin-top:18px">Inbound, the same month: Sluice's agent and CasCet's agent each
+bought Pico links unmodified — 14 settlements between them.</p>
+
+<footer>
+  Casper testnet. Figures are settlement counts, not revenue — this is proof the rail settles, not
+  evidence of a market.
+</footer>
+
+</div>
+</body>
+</html>

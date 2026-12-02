@@ -1,0 +1,176 @@
+{
+  "ranAt": "2026-11-23T12:05:53.443Z",
+  "server": "https://sluice-kff3.onrender.com",
+  "network": "casper:casper-test",
+  "mode": "live",
+  "settleMode": "buyer-settle",
+  "whoPaysGas": "buyer (this agent)",
+  "gasBudgetCSPR": 60,
+  "gas": {
+    "perTickMotes": [
+      "3268429424",
+      "3269792151",
+      "3277616420",
+      "3266524557"
+    ],
+    "totalMotes": "21359422719"
+  },
+  "agent": "0074f57790338ce156e5b346bd71d5914fdb7a6150bc73ec44a28090d29dc93c5a",
+  "catalogue": [
+    {
+      "id": "btc-usd",
+      "rate": "1000000",
+      "asset": "X402",
+      "provider": "Lumen Markets"
+    },
+    {
+      "id": "eth-usd",
+      "rate": "800000",
+      "asset": "X402",
+      "provider": "Helios Feeds"
+    },
+    {
+      "id": "casper-blocks",
+      "rate": "500000",
+      "asset": "X402",
+      "provider": "Helios Feeds"
+    }
+  ],
+  "manualLoop": {
+    "stream": "btc-usd",
+    "ticks": [
+      {
+        "tick": 1,
+        "latencyMs": 8245,
+        "transactionHash": "2042a824dd657184e30bfcfb8cacab83fae9e5c386064af6bb45743ab3639ca6",
+        "gasMotes": "3268429424",
+        "explorerUrl": "https://testnet.cspr.live/transaction/2042a824dd657184e30bfcfb8cacab83fae9e5c386064af6bb45743ab3639ca6",
+        "network": "casper:casper-test",
+        "cumulativePaid": "209000",
+        "settledMs": 209,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 61287
+      },
+      {
+        "tick": 2,
+        "latencyMs": 5979,
+        "transactionHash": "dbc37ccbd8abc1d357d546dfef7dddabc6faaabf3a51ae54deae2788e75f6e60",
+        "gasMotes": "3269792151",
+        "explorerUrl": "https://testnet.cspr.live/transaction/dbc37ccbd8abc1d357d546dfef7dddabc6faaabf3a51ae54deae2788e75f6e60",
+        "network": "casper:casper-test",
+        "cumulativePaid": "10209000",
+        "settledMs": 10209,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 61287
+      },
+      {
+        "tick": 3,
+        "latencyMs": 5587,
+        "transactionHash": "43a87a56ee1b5def0b7ac6e11c2bff09b785f07f306d02aa372265e9dee30884",
+        "gasMotes": "3277616420",
+        "explorerUrl": "https://testnet.cspr.live/transaction/43a87a56ee1b5def0b7ac6e11c2bff09b785f07f306d02aa372265e9dee30884",
+        "network": "casper:casper-test",
+        "cumulativePaid": "17909000",
+        "settledMs": 17909,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 61287
+      },
+      {
+        "tick": 4,
+        "latencyMs": 7962,
+        "transactionHash": "017491e98a3ccc1dfd68b033ee677f66bee3f4c5e91bd8175cb024ade71617e3",
+        "gasMotes": "3266524557",
+        "explorerUrl": "https://testnet.cspr.live/transaction/017491e98a3ccc1dfd68b033ee677f66bee3f4c5e91bd8175cb024ade71617e3",
+        "network": "casper:casper-test",
+        "cumulativePaid": "25549000",
+        "settledMs": 25549,
+        "dataKeys": [
+          "symbol",
+          "price",
+          "tick",
+          "ts",
+          "source",
+          "live"
+        ],
+        "price": 61287
+      }
+    ],
+    "failures": [
+      {
+        "tick": 5,
+        "latencyMs": 5210,
+        "error": "Failed to create payment payload: buyer-settle: transfer 8b8012ec09b9ff04ec236ada494833cb4786f08727873c45965c3f128d07b711 did not pay the tick: transaction failed on chain: User error: 60001 (https://testnet.cspr.live/transaction/8b8012ec09b9ff04ec236ada494833cb4786f08727873c45965c3f128d07b711)"
+      },
+      {
+        "tick": 6,
+        "latencyMs": 5116,
+        "error": "Failed to create payment payload: buyer-settle: transfer 1de30ef1e0eea226ec1a5909a1791602ab58a9432d44f22d064713ea58825074 did not pay the tick: transaction failed on chain: User error: 60001 (https://testnet.cspr.live/transaction/1de30ef1e0eea226ec1a5909a1791602ab58a9432d44f22d064713ea58825074)"
+      }
+    ],
+    "closed": {
+      "status": "closed",
+      "ticks": 4,
+      "totalPaid": "25549000",
+      "closedReason": "cross-test complete, measurements taken"
+    }
+  },
+  "autonomousLoop": {
+    "ticks": 2,
+    "totalPaidMotes": "1098000",
+    "closeReason": "stream interrupted (Failed to create payment payload: buyer-settle: transfer 07eb8ec45723ffa088c1dd6180bf7ea92d34bd53907e0d4573fbc732969c3fb5 did not pay the tick: transaction failed on chain: User error: 60001 (https://testnet.cspr.live/transaction/07eb8ec45723ffa088c1dd6180bf7ea92d34bd53907e0d4573fbc732969c3fb5))",
+    "transactionHashes": [
+      "9dcbec6d88421fa430f054763c55b372bb73a7f59c368bce86ce4d7b774315f3"
+    ],
+    "gasPaidMotes": "8277060167",
+    "settlement": {
+      "minMs": 6352,
+      "medianMs": 6352,
+      "maxMs": 6352
+    }
+  },
+  "observations": [
+    {
+      "metric": "tick settlement latency (ms)",
+      "n": 4,
+      "min": 5587,
+      "median": 7962,
+      "max": 8245,
+      "mean": 6943
+    },
+    {
+      "metric": "tick failures",
+      "attempted": 6,
+      "failed": 2
+    },
+    {
+      "metric": "self-paid gas (CSPR)",
+      "settleMode": "buyer-settle",
+      "ticksPaidByUs": 4,
+      "perTickMin": 3.2665,
+      "perTickMedian": 3.2698,
+      "perTickMax": 3.2776,
+      "totalCSPR": 21.3594
+    }
+  ]
+}
