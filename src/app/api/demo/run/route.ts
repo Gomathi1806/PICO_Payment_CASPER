@@ -31,10 +31,20 @@ const GLOBAL_PER_HOUR = 60;
 
 /** Salted so the table never holds anything that identifies a visitor. */
 function hashIp(req: NextRequest): string {
-  const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown';
+  // x-vercel-forwarded-for is set by the platform and survives an upstream
+  // proxy rewriting x-forwarded-for, so prefer it.
+  //
+  // Falling back to x-forwarded-for, take the LAST entry, not the first.
+  // Proxies append, so the leftmost value is whatever the client sent and
+  // the rightmost is what the nearest trusted hop actually saw. Vercel
+  // overwrites this header today, which is why reading [0] was not
+  // exploitable — but it would become so the moment anything is put in
+  // front, and this throttle is all that stands between a funded wallet
+  // and a loop.
+  const forwarded =
+    req.headers.get('x-vercel-forwarded-for') ?? req.headers.get('x-forwarded-for');
+  const chain = forwarded?.split(',').map((p) => p.trim()).filter(Boolean) ?? [];
+  const ip = chain.at(-1) || req.headers.get('x-real-ip')?.trim() || 'unknown';
   const salt = process.env.AUTH_SECRET ?? 'pico-demo';
   return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
 }
