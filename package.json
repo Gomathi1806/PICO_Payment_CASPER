@@ -19,7 +19,7 @@
     "@coinbase/wallet-sdk": "^4.3.7",
     "@coinbase/x402": "^2.1.0",
     "@make-software/casper-x402": "^1.0.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@neondatabase/serverless": "^1.1.0",
     "@ramp-network/ramp-instant-sdk": "^6.2.0",
     "@tanstack/react-query": "^5.100.10",
@@ -29,6 +29,7 @@
     "@x402/evm": "^2.16.0",
     "@x402/fetch": "^2.16.0",
     "@x402/next": "^2.16.0",
+    "@x402/svm": "^2.33.0",
     "bcryptjs": "^3.0.3",
     "casper-js-sdk": "^2.15.7",
     "drizzle-orm": "^0.45.2",
@@ -38,7 +39,8 @@
     "react-dom": "19.2.4",
     "server-only": "^0.0.1",
     "viem": "^2.49.3",
-    "wagmi": "^2.19.5"
+    "wagmi": "^2.19.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -52,6 +54,10 @@
     "typescript": "^5"
   },
   "overrides": {
+    "@vercel/cli-config": {
+      "zod": "^4.6.6"
+    },
+    "decode-uri-component": "^0.5.1",
     "ws": "^8.21.0"
   }
 }
