@@ -46,6 +46,15 @@ jobs:
     defaults:
       run:
         working-directory: contracts/pico_router
+    env:
+      # RUSTSEC-2026-0620: curve25519-dalek 4.1.3 has an arithmetic bug in its
+      # AVX-512 backend. On 4.0.0-4.1.3 that backend is selected only when the
+      # crate is built on nightly AND the CPU reports avx512ifma + avx512vl.
+      # rust-toolchain pins nightly here and a runner may have those features,
+      # so pin the serial backend -- the mitigation the crate documents for 4.x.
+      # The deployed artifact is wasm32 and was never affected; the advisory
+      # lists x86_64 as the only affected architecture.
+      RUSTFLAGS: '--cfg curve25519_dalek_backend="serial"'
     steps:
       - uses: actions/checkout@v4
       # rust-toolchain pins nightly-2026-01-01; rustup honours it.
