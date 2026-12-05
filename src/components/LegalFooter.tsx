@@ -49,6 +49,19 @@ export default function LegalFooter({ variant = 'default' }: { variant?: 'defaul
         </a>{' '}
         · USDC on Base as a second rail
       </p>
+
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>
+        Agent tooling:{' '}
+        <a
+          href="https://mcprush.com/gomathi1806/pico-casper-mcp"
+          target="_blank"
+          rel="noopener"
+          style={{ color: 'var(--accent)' }}
+        >
+          Pico Casper MCP
+        </a>{' '}
+        on mcprush
+      </p>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', margin: 0, lineHeight: 1.55 }}>
         © 2026 Pico Payments Ltd · Pico is a non-custodial software platform. Cryptoasset purchases are facilitated by Transak Pty Ltd (FCA #928910) and Ramp Network Limited (FCA #920097). Cryptoassets are high-risk, unregulated investments — you may lose all the money you invest.
       </p>
