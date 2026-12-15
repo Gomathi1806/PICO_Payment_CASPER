@@ -95,33 +95,84 @@ function makeCasperFacilitatorClient(): HTTPFacilitatorClient {
   });
 }
 
-// Two facilitators for EVM (CDP-backed + public x402.org fallback),
-// plus CSPR.cloud for the Casper scheme when a token is configured.
-const facilitatorClients = [
-  new HTTPFacilitatorClient(
-    createFacilitatorConfig(
-      process.env.CDP_API_KEY_ID,
-      process.env.CDP_API_KEY_SECRET,
-    ),
-  ),
-  new HTTPFacilitatorClient({ url: 'https://www.x402.org/facilitator' }),
-  ...(casperX402Enabled() ? [makeCasperFacilitatorClient()] : []),
-];
-
-export const x402Server = new x402ResourceServer(facilitatorClients);
-
-let initialized = false;
-export async function ensureX402Ready() {
-  if (initialized) return;
-
-  // Same env-var fixup as the Farcaster project: env loaders sometimes
-  // escape \n as the literal characters, which breaks PEM parsing.
+/**
+ * Env loaders sometimes escape the PEM's newlines as the literal two
+ * characters \\n, which breaks key parsing. This has to run BEFORE
+ * `facilitatorClients` is built, because `createFacilitatorConfig`
+ * captures the secret at construction time — fixing it up later (as
+ * ensureX402Ready used to) was too late to have any effect.
+ */
+function normalizeCdpEnv() {
   if (process.env.CDP_API_KEY_SECRET) {
     process.env.CDP_API_KEY_SECRET = process.env.CDP_API_KEY_SECRET.trim().replace(/\\n/g, '\n');
   }
   if (process.env.CDP_API_KEY_ID) {
     process.env.CDP_API_KEY_ID = process.env.CDP_API_KEY_ID.trim();
   }
+}
+normalizeCdpEnv();
+
+export const cdpConfigured = (): boolean =>
+  !!process.env.CDP_API_KEY_ID && !!process.env.CDP_API_KEY_SECRET;
+
+// Facilitators, in precedence order. CDP's only answers to credentials:
+// built without them every getSupported() came back 401 Unauthorized,
+// which bought nothing and buried real errors in the log. The public
+// x402.org facilitator covers Base Sepolia; Base mainnet needs the CDP
+// keys. CSPR.cloud is added for the Casper scheme when a token is set.
+const facilitatorClients = [
+  ...(cdpConfigured()
+    ? [
+        new HTTPFacilitatorClient(
+          createFacilitatorConfig(
+            process.env.CDP_API_KEY_ID,
+            process.env.CDP_API_KEY_SECRET,
+          ),
+        ),
+      ]
+    : []),
+  new HTTPFacilitatorClient({ url: 'https://www.x402.org/facilitator' }),
+  ...(casperX402Enabled() ? [makeCasperFacilitatorClient()] : []),
+];
+
+export const x402Server = new x402ResourceServer(facilitatorClients);
+
+/**
+ * Does a scheme server satisfy the INSTALLED @x402/core's contract?
+ *
+ * core >= 2.16 expects every registered scheme to expose a `paymentFlows`
+ * map and a `defaultAssetTransferMethod` naming one of its keys.
+ * `x402HTTPResourceServer.validateRouteConfiguration()` dereferences them
+ * in the constructor, as `schemeServer.paymentFlows[atm]`, with no guard.
+ *
+ * @make-software/casper-x402@1.0.0 predates that contract — its peer
+ * dependency pins @x402/core to exactly 2.15.0 — and defines neither
+ * field. With core 2.33.0 resolved here (every @x402/* range in
+ * package.json is ^2.16.0, and @x402/svm's ^2.33.0 pulled the family
+ * forward) that lookup evaluated as `undefined[undefined]`, so EVERY
+ * request whose accepts[] carried a Casper entry died inside
+ * `withX402(...)` with "Cannot read properties of undefined (reading
+ * 'undefined')" — which is how /api/content/[id] came to return 500 for
+ * every link in production, Casper-only creators included.
+ *
+ * Checking first means an incompatible plugin costs us that one rail
+ * instead of the whole endpoint.
+ */
+function satisfiesCoreSchemeContract(scheme: unknown): boolean {
+  const s = scheme as {
+    paymentFlows?: Record<string, unknown>;
+    defaultAssetTransferMethod?: string;
+  };
+  return (
+    !!s.paymentFlows &&
+    typeof s.defaultAssetTransferMethod === 'string' &&
+    !!s.paymentFlows[s.defaultAssetTransferMethod]
+  );
+}
+
+let initialized = false;
+export async function ensureX402Ready() {
+  if (initialized) return;
 
   for (const net of ['eip155:8453', 'eip155:84532']) {
     try {
@@ -174,9 +225,19 @@ export async function ensureX402Ready() {
             },
           };
         });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      x402Server.register(CASPER_CAIP2 as any, casperScheme as any);
-      console.log(`[pico/x402] Casper scheme registered on ${CASPER_CAIP2} (WCSPR)`);
+      if (!satisfiesCoreSchemeContract(casperScheme)) {
+        console.error(
+          '[pico/x402] Casper standard scheme NOT registered: ' +
+            '@make-software/casper-x402 does not satisfy the installed @x402/core ' +
+            '(no paymentFlows / defaultAssetTransferMethod). Registering it would ' +
+            'make every x402 request 500. WCSPR over standard x402 is disabled; ' +
+            'native CSPR via /api/casper/* is unaffected.',
+        );
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        x402Server.register(CASPER_CAIP2 as any, casperScheme as any);
+        console.log(`[pico/x402] Casper scheme registered on ${CASPER_CAIP2} (WCSPR)`);
+      }
     } catch (error) {
       console.error('[pico/x402] Failed to register Casper scheme:', error);
     }
@@ -292,6 +353,19 @@ export function withDynamicX402<M = undefined>(
         });
       }
 
+      // withX402 cannot quote a resource with no rails. Say so plainly
+      // rather than letting the library fail somewhere less legible.
+      if (accepts.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              'No payment rail available for this resource. The creator has no ' +
+              'EVM payout address, and WCSPR over standard x402 is unavailable.',
+          },
+          { status: 503 },
+        );
+      }
+
       const wrapped = withX402(
         handler,
         { accepts, description: config.description },
@@ -345,6 +419,7 @@ export function withDynamicX402<M = undefined>(
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       console.error('[pico/x402] handler failed:', error);
+      if (error instanceof Error && error.stack) console.error(error.stack);
       return NextResponse.json(
         { error: `Internal Server Error: ${message}` },
         { status: 500 },
