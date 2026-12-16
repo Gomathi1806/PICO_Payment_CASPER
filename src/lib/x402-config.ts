@@ -252,6 +252,29 @@ export async function ensureX402Ready() {
   }
 }
 
+/**
+ * Static Bazaar discovery metadata for a route. Supplying it switches
+ * withX402 to its keyed routes form, which is what makes the resource
+ * index under a path template instead of being skipped.
+ *
+ * `routePattern` MUST match the served path. On a mismatch @x402/next
+ * logs a warning and runs the handler WITHOUT payment, so a typo here
+ * gives the content away rather than failing loudly. Covered by the
+ * 402-on-unpaid assertion in the route tests.
+ */
+export interface X402RouteDiscovery {
+  /** Next.js route pattern, e.g. '/api/content/[id]'. */
+  routePattern: string;
+  /** <= 32 printable ASCII chars. */
+  serviceName: string;
+  /** <= 5 entries, each <= 32 printable ASCII chars. */
+  tags?: string[];
+  /** Absolute https URL, no loopback host. */
+  iconUrl?: string;
+  /** Output of declareDiscoveryExtension() — keyed by 'bazaar'. */
+  extensions: Record<string, unknown>;
+}
+
 /** Per-request paywall config returned by `withDynamicX402`'s resolver. */
 export interface DynamicPaywallConfig<M = undefined> {
   price: string;
@@ -289,6 +312,7 @@ export function withDynamicX402<M = undefined>(
   handler: (req: NextRequest) => Promise<NextResponse>,
   resolve: (req: NextRequest) => Promise<DynamicPaywallConfig<M> | null>,
   onSettled?: (settle: SettleResponse, meta: M | undefined) => Promise<void>,
+  discovery?: X402RouteDiscovery,
 ) {
   return async function (req: NextRequest) {
     try {
@@ -366,9 +390,30 @@ export function withDynamicX402<M = undefined>(
         );
       }
 
+      // Bazaar discovery rides on the route config: serviceName/tags/
+      // iconUrl land on the 402's `resource` object and `extensions`
+      // carries the call/response declaration. Agents browsing the index
+      // see those; a client paying directly ignores them.
+      const routeConfig = {
+        accepts,
+        description: config.description,
+        mimeType: 'application/json',
+        ...(discovery
+          ? {
+              serviceName: discovery.serviceName,
+              tags: discovery.tags,
+              iconUrl: discovery.iconUrl,
+              extensions: discovery.extensions,
+            }
+          : {}),
+      };
+
+      // Keyed form only when a pattern is declared: @x402/next treats a
+      // bare config as "matches any path", which is the safe default,
+      // while the keyed form gives the index a real route template.
       const wrapped = withX402(
         handler,
-        { accepts, description: config.description },
+        discovery ? { [discovery.routePattern]: routeConfig } : routeConfig,
         x402Server,
         undefined,
         undefined,
