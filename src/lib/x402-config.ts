@@ -96,6 +96,44 @@ function makeCasperFacilitatorClient(): HTTPFacilitatorClient {
 }
 
 /**
+ * CDP credentials, read under every spelling we have actually seen.
+ *
+ * The canonical names are CDP_API_KEY_ID / CDP_API_KEY_SECRET, but this
+ * project's Vercel environment has carried CDP_API_key / CDP_API_Secret
+ * since 6 Jul 2026. Env var names are case-sensitive in Node on Linux,
+ * so the canonical reads came back undefined and the CDP facilitator was
+ * silently never used — for 163 days, with valid keys sitting right
+ * there. Accepting the aliases is cheaper and less breakable than
+ * renaming a secret that something else may read.
+ *
+ * Only variable NAMES are ever logged here, never values.
+ */
+const CDP_KEY_ID_ALIASES = [
+  'CDP_API_KEY_ID',
+  'CDP_API_key',
+  'CDP_API_KEY',
+  'CDP_KEY_ID',
+] as const;
+
+const CDP_KEY_SECRET_ALIASES = [
+  'CDP_API_KEY_SECRET',
+  'CDP_API_Secret',
+  'CDP_API_SECRET',
+  'CDP_KEY_SECRET',
+] as const;
+
+function firstSetEnv(names: readonly string[]): { name: string; value: string } | null {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value && value.trim()) return { name, value: value.trim() };
+  }
+  return null;
+}
+
+/**
+ * Resolve the credentials under whichever alias they are set and write
+ * them back under the canonical names.
+ *
  * Env loaders sometimes escape the PEM's newlines as the literal two
  * characters \\n, which breaks key parsing. This has to run BEFORE
  * `facilitatorClients` is built, because `createFacilitatorConfig`
@@ -103,11 +141,23 @@ function makeCasperFacilitatorClient(): HTTPFacilitatorClient {
  * ensureX402Ready used to) was too late to have any effect.
  */
 function normalizeCdpEnv() {
-  if (process.env.CDP_API_KEY_SECRET) {
-    process.env.CDP_API_KEY_SECRET = process.env.CDP_API_KEY_SECRET.trim().replace(/\\n/g, '\n');
-  }
-  if (process.env.CDP_API_KEY_ID) {
-    process.env.CDP_API_KEY_ID = process.env.CDP_API_KEY_ID.trim();
+  const id = firstSetEnv(CDP_KEY_ID_ALIASES);
+  const secret = firstSetEnv(CDP_KEY_SECRET_ALIASES);
+
+  if (id) process.env.CDP_API_KEY_ID = id.value;
+  if (secret) process.env.CDP_API_KEY_SECRET = secret.value.replace(/\\n/g, '\n');
+
+  if (id && secret) {
+    console.log(
+      `[pico/x402] CDP credentials found (id via ${id.name}, secret via ${secret.name})`,
+    );
+  } else {
+    console.warn(
+      '[pico/x402] CDP credentials NOT found. Tried ' +
+        `${CDP_KEY_ID_ALIASES.join(', ')} for the id and ` +
+        `${CDP_KEY_SECRET_ALIASES.join(', ')} for the secret. ` +
+        'Base mainnet and Bazaar indexing both need them.',
+    );
   }
 }
 normalizeCdpEnv();
@@ -252,6 +302,29 @@ export async function ensureX402Ready() {
   }
 }
 
+/**
+ * Static Bazaar discovery metadata for a route. Supplying it switches
+ * withX402 to its keyed routes form, which is what makes the resource
+ * index under a path template instead of being skipped.
+ *
+ * `routePattern` MUST match the served path. On a mismatch @x402/next
+ * logs a warning and runs the handler WITHOUT payment, so a typo here
+ * gives the content away rather than failing loudly. Covered by the
+ * 402-on-unpaid assertion in the route tests.
+ */
+export interface X402RouteDiscovery {
+  /** Next.js route pattern, e.g. '/api/content/[id]'. */
+  routePattern: string;
+  /** <= 32 printable ASCII chars. */
+  serviceName: string;
+  /** <= 5 entries, each <= 32 printable ASCII chars. */
+  tags?: string[];
+  /** Absolute https URL, no loopback host. */
+  iconUrl?: string;
+  /** Output of declareDiscoveryExtension() — keyed by 'bazaar'. */
+  extensions: Record<string, unknown>;
+}
+
 /** Per-request paywall config returned by `withDynamicX402`'s resolver. */
 export interface DynamicPaywallConfig<M = undefined> {
   price: string;
@@ -289,6 +362,7 @@ export function withDynamicX402<M = undefined>(
   handler: (req: NextRequest) => Promise<NextResponse>,
   resolve: (req: NextRequest) => Promise<DynamicPaywallConfig<M> | null>,
   onSettled?: (settle: SettleResponse, meta: M | undefined) => Promise<void>,
+  discovery?: X402RouteDiscovery,
 ) {
   return async function (req: NextRequest) {
     try {
@@ -366,9 +440,30 @@ export function withDynamicX402<M = undefined>(
         );
       }
 
+      // Bazaar discovery rides on the route config: serviceName/tags/
+      // iconUrl land on the 402's `resource` object and `extensions`
+      // carries the call/response declaration. Agents browsing the index
+      // see those; a client paying directly ignores them.
+      const routeConfig = {
+        accepts,
+        description: config.description,
+        mimeType: 'application/json',
+        ...(discovery
+          ? {
+              serviceName: discovery.serviceName,
+              tags: discovery.tags,
+              iconUrl: discovery.iconUrl,
+              extensions: discovery.extensions,
+            }
+          : {}),
+      };
+
+      // Keyed form only when a pattern is declared: @x402/next treats a
+      // bare config as "matches any path", which is the safe default,
+      // while the keyed form gives the index a real route template.
       const wrapped = withX402(
         handler,
-        { accepts, description: config.description },
+        discovery ? { [discovery.routePattern]: routeConfig } : routeConfig,
         x402Server,
         undefined,
         undefined,

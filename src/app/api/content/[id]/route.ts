@@ -4,6 +4,13 @@ import { isUuid } from '@/lib/utils/uuid';
 import { picoLinks, users, payments, widgetViews } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { withDynamicX402, settlementChainLabel } from '@/lib/x402-config';
+import {
+  PICO_UNLOCK_DISCOVERY,
+  PICO_UNLOCK_ROUTE,
+  PICO_SERVICE_NAME,
+  PICO_TAGS,
+  PICO_ICON_URL,
+} from '@/lib/x402-bazaar';
 import type { SettleResponse } from '@x402/core/types';
 import { CLPublicKey } from 'casper-js-sdk';
 
@@ -159,4 +166,10 @@ export const GET = withDynamicX402<UnlockMeta>(handler, async (req) => {
     casperPayTo: loaded.casperPayTo,
     meta: { linkId: id, priceUsd: loaded.link.price },
   };
-}, recordSettlement);
+}, recordSettlement, {
+  routePattern: PICO_UNLOCK_ROUTE,
+  serviceName: PICO_SERVICE_NAME,
+  tags: PICO_TAGS,
+  iconUrl: PICO_ICON_URL,
+  extensions: PICO_UNLOCK_DISCOVERY,
+});
