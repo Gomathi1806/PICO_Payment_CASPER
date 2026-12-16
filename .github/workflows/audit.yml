@@ -67,9 +67,16 @@ jobs:
       - name: Tests
         run: cargo test
       - name: RUSTSEC advisories
+        # RUSTSEC-2026-0620 is ignored here, not unaddressed: the fix is
+        # curve25519-dalek >=5.1.0, which odra 2.11 does not yet depend on,
+        # so the lockfile cannot reach it from this repo. The documented 4.x
+        # mitigation is applied instead -- see RUSTFLAGS in this job's env.
+        # cargo-audit reads Cargo.lock and cannot see that flag, hence this.
+        # Revisit when odra bumps its curve25519-dalek requirement.
+        # Unmaintained/yanked advisories stay warnings: no fix exists for them.
         run: |
           cargo install cargo-audit --locked
-          cargo audit
+          cargo audit --ignore RUSTSEC-2026-0620
 
   solidity-router:
     name: solidity router (Slither)
