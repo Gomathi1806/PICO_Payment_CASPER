@@ -96,6 +96,44 @@ function makeCasperFacilitatorClient(): HTTPFacilitatorClient {
 }
 
 /**
+ * CDP credentials, read under every spelling we have actually seen.
+ *
+ * The canonical names are CDP_API_KEY_ID / CDP_API_KEY_SECRET, but this
+ * project's Vercel environment has carried CDP_API_key / CDP_API_Secret
+ * since 6 Jul 2026. Env var names are case-sensitive in Node on Linux,
+ * so the canonical reads came back undefined and the CDP facilitator was
+ * silently never used — for 163 days, with valid keys sitting right
+ * there. Accepting the aliases is cheaper and less breakable than
+ * renaming a secret that something else may read.
+ *
+ * Only variable NAMES are ever logged here, never values.
+ */
+const CDP_KEY_ID_ALIASES = [
+  'CDP_API_KEY_ID',
+  'CDP_API_key',
+  'CDP_API_KEY',
+  'CDP_KEY_ID',
+] as const;
+
+const CDP_KEY_SECRET_ALIASES = [
+  'CDP_API_KEY_SECRET',
+  'CDP_API_Secret',
+  'CDP_API_SECRET',
+  'CDP_KEY_SECRET',
+] as const;
+
+function firstSetEnv(names: readonly string[]): { name: string; value: string } | null {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value && value.trim()) return { name, value: value.trim() };
+  }
+  return null;
+}
+
+/**
+ * Resolve the credentials under whichever alias they are set and write
+ * them back under the canonical names.
+ *
  * Env loaders sometimes escape the PEM's newlines as the literal two
  * characters \\n, which breaks key parsing. This has to run BEFORE
  * `facilitatorClients` is built, because `createFacilitatorConfig`
@@ -103,11 +141,23 @@ function makeCasperFacilitatorClient(): HTTPFacilitatorClient {
  * ensureX402Ready used to) was too late to have any effect.
  */
 function normalizeCdpEnv() {
-  if (process.env.CDP_API_KEY_SECRET) {
-    process.env.CDP_API_KEY_SECRET = process.env.CDP_API_KEY_SECRET.trim().replace(/\\n/g, '\n');
-  }
-  if (process.env.CDP_API_KEY_ID) {
-    process.env.CDP_API_KEY_ID = process.env.CDP_API_KEY_ID.trim();
+  const id = firstSetEnv(CDP_KEY_ID_ALIASES);
+  const secret = firstSetEnv(CDP_KEY_SECRET_ALIASES);
+
+  if (id) process.env.CDP_API_KEY_ID = id.value;
+  if (secret) process.env.CDP_API_KEY_SECRET = secret.value.replace(/\\n/g, '\n');
+
+  if (id && secret) {
+    console.log(
+      `[pico/x402] CDP credentials found (id via ${id.name}, secret via ${secret.name})`,
+    );
+  } else {
+    console.warn(
+      '[pico/x402] CDP credentials NOT found. Tried ' +
+        `${CDP_KEY_ID_ALIASES.join(', ')} for the id and ` +
+        `${CDP_KEY_SECRET_ALIASES.join(', ')} for the secret. ` +
+        'Base mainnet and Bazaar indexing both need them.',
+    );
   }
 }
 normalizeCdpEnv();
